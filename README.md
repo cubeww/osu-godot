@@ -2,6 +2,8 @@
 
 Run **osu! (lazer)** natively inside **Godot 4.7+ (.NET 10)** via **`osu.Framework.Godot`** — a `DisplayServer`, `Input`, and low-level `RenderingDevice` (Vulkan / Direct3D 12 / Metal) backend for `osu!framework` with zero-copy `Texture2Drd` presentation and 1000 Hz `ManagedBass` audio.
 
+![osu!lazer running inside Godot 4.7 Editor](docs/images/preview.jpg)
+
 ## Requirements
 
 - **Godot Engine 4.7+ .NET (Mono)** (Forward+ or Mobile renderer)
