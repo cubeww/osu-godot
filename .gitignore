@@ -1,0 +1,18 @@
+# Build & IDE outputs
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+**/FodyWeavers.xsd
+
+# Godot generated cache & mono build outputs
+**/.godot/
+**/mono_crash.*.json
+**/export_presets.cfg
+
+# Local test logs, isolated verification storage & screenshots
+/artifacts/
+*.log

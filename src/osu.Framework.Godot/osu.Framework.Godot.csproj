@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>osu.Framework.Godot</AssemblyName>
+    <RootNamespace>osu.Framework.Godot</RootNamespace>
+    <Description>Godot 4.7+ DisplayServer and Main RenderingDevice backend for osu!framework.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GodotSharp" Version="4.7.2" />
+    <PackageReference Include="ppy.Veldrid.SPIRV" Version="1.0.15-g5911265ec3" />
+    <PackageReference Include="ppy.ManagedBass" Version="2022.1216.0" />
+    <PackageReference Include="ppy.ManagedBass.Fx" Version="2022.1216.0" />
+    <PackageReference Include="ppy.ManagedBass.Mix" Version="2022.1216.0" />
+    <PackageReference Include="ppy.ManagedBass.Wasapi" Version="2022.1216.0" />
+    <PackageReference Include="FFmpeg.AutoGen" Version="4.3.0.1" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11">
+      <NoWarn>NU1902,NU1903</NoWarn>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\submodules\osu-framework\osu.Framework\osu.Framework.csproj" />
+  </ItemGroup>
+</Project>

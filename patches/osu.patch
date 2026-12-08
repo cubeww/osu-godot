@@ -1,0 +1,52 @@
+diff --git a/osu.Game/IO/StableStorage.cs b/osu.Game/IO/StableStorage.cs
+index 41c7495..0c6006c 100644
+--- a/osu.Game/IO/StableStorage.cs
++++ b/osu.Game/IO/StableStorage.cs
+@@ -18,10 +18,10 @@ public class StableStorage : DesktopStorage
+     {
+         public const string STABLE_DEFAULT_SONGS_PATH = "Songs";
+ 
+-        private readonly DesktopGameHost host;
++        private readonly GameHost host;
+         private readonly Lazy<string> songsPath;
+ 
+-        public StableStorage(string path, DesktopGameHost host)
++        public StableStorage(string path, GameHost host)
+             : base(path, host)
+         {
+             this.host = host;
+diff --git a/osu.Game/Rulesets/RulesetStore.cs b/osu.Game/Rulesets/RulesetStore.cs
+index 1841b86..31e1eb0 100644
+--- a/osu.Game/Rulesets/RulesetStore.cs
++++ b/osu.Game/Rulesets/RulesetStore.cs
+@@ -132,12 +132,13 @@ private void loadFromDisk()
+         {
+             string filename = Path.GetFileNameWithoutExtension(file);
+ 
+-            if (LoadedAssemblies.Values.Any(t => Path.GetFileNameWithoutExtension(t.Assembly.Location) == filename))
++            if (LoadedAssemblies.Values.Any(t => !string.IsNullOrEmpty(t.Assembly.Location) && Path.GetFileNameWithoutExtension(t.Assembly.Location) == filename))
+                 return null;
+ 
+             try
+             {
+-                var assembly = Assembly.LoadFrom(file);
++                var alc = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(Ruleset).Assembly);
++                var assembly = alc != null ? alc.LoadFromAssemblyPath(Path.GetFullPath(file)) : Assembly.LoadFrom(file);
+                 addRuleset(assembly);
+                 return assembly;
+             }
+diff --git a/osu.Game/osu.Game.csproj b/osu.Game/osu.Game.csproj
+index 81a0e15..f37765e 100644
+--- a/osu.Game/osu.Game.csproj
++++ b/osu.Game/osu.Game.csproj
+@@ -38,8 +38,8 @@
+       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+     </PackageReference>
+     <PackageReference Include="Realm" Version="20.1.0"/>
+-    <PackageReference Include="ppy.osu.Framework" Version="2026.1203.0"/>
+-    <PackageReference Include="ppy.osu.Game.Resources" Version="2026.1203.0" />
++    <ProjectReference Include="..\..\osu-framework\osu.Framework\osu.Framework.csproj" />
++    <ProjectReference Include="..\..\osu-resources\osu.Game.Resources\osu.Game.Resources.csproj" />
+     <PackageReference Include="Sentry" Version="6.11.0"/>
+     <PackageReference Include="SharpCompress" Version="0.50.4"/>
+     <PackageReference Include="NUnit" Version="4.6.1"/>

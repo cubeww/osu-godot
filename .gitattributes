@@ -1,0 +1,5 @@
+# Preserve exact byte line endings in git patch files across Windows/Linux/macOS checkouts
+*.patch -text
+
+# Keep POSIX shell scripts LF-terminated even when core.autocrlf=true on Windows
+*.sh text eol=lf

@@ -1,0 +1,129 @@
+diff --git a/osu.Framework/Platform/DesktopStorage.cs b/osu.Framework/Platform/DesktopStorage.cs
+index 6163a1e..8e7f4ca 100644
+--- a/osu.Framework/Platform/DesktopStorage.cs
++++ b/osu.Framework/Platform/DesktopStorage.cs
+@@ -9,5 +9,10 @@ public DesktopStorage(string path, DesktopGameHost? host)
+             : base(path, host)
+         {
+         }
++
++        public DesktopStorage(string path, GameHost? host)
++            : base(path, host)
++        {
++        }
+     }
+ }
+diff --git a/osu.Framework/Platform/GameHost.cs b/osu.Framework/Platform/GameHost.cs
+index 967eef9..a312e9a 100644
+--- a/osu.Framework/Platform/GameHost.cs
++++ b/osu.Framework/Platform/GameHost.cs
+@@ -54,6 +54,23 @@ public abstract class GameHost : IIpcHost, IDisposable
+     {
+         public IWindow Window { get; private set; }
+ 
++        /// <summary>
++        /// Whether the main run loop is driven externally by an embedding engine (e.g. Godot SceneTree) rather than blocking inside <see cref="IWindow.Run"/>.
++        /// </summary>
++        protected virtual bool ExternalMainLoop => false;
++
++        /// <summary>
++        /// Tears down a host running with <see cref="ExternalMainLoop"/> enabled once the embedding engine exits.
++        /// </summary>
++        protected void ShutdownExternalMainLoop()
++        {
++            if (ExecutionState == ExecutionState.Running || ExecutionState == ExecutionState.Stopping)
++            {
++                performExit(true);
++                host_running_mutex.Release();
++            }
++        }
++
+         /// <summary>
+         /// Whether <see cref="Window"/> needs to be non-null for startup to succeed.
+         /// </summary>
+@@ -519,7 +536,7 @@ protected virtual void DrawFrame()
+                     Renderer.WaitUntilNextFrameReady();
+ 
+                 didRenderFrame = false;
+-                buffer = drawRoots.GetForRead(IsActive.Value ? TripleBuffer<DrawNode>.DEFAULT_READ_TIMEOUT : 0);
++                buffer = drawRoots.GetForRead(!ExternalMainLoop && IsActive.Value ? TripleBuffer<DrawNode>.DEFAULT_READ_TIMEOUT : 0);
+             }
+ 
+             if (buffer == null)
+@@ -761,11 +778,9 @@ public void Run(Game game)
+ 
+                 RendererInfo = $"{Renderer.GetType().ReadableName().Replace("Renderer", "")} / {(Window?.GraphicsSurface.Type.ToString() ?? "headless")}";
+ 
+-                RegisterThread(DrawThread = new DrawThread(DrawFrame, this)
+-                {
+-                    ActiveHz = MaximumDrawHz,
+-                    InactiveHz = MaximumInactiveHz,
+-                });
++                RegisterThread(DrawThread = CreateDrawThread());
++                DrawThread.ActiveHz = MaximumDrawHz;
++                DrawThread.InactiveHz = MaximumInactiveHz;
+ 
+                 Dependencies.CacheAs(readableKeyCombinationProvider = CreateReadableKeyCombinationProvider());
+                 Dependencies.CacheAs(CreateTextInput());
+@@ -819,7 +834,7 @@ public void Run(Game game)
+             }
+             finally
+             {
+-                if (CanExit)
++                if (CanExit && (!ExternalMainLoop || ExecutionState != ExecutionState.Running))
+                 {
+                     // Close the window and stop all threads
+                     performExit(true);
+@@ -1535,6 +1550,8 @@ public virtual IResourceStore<TextureUpload> CreateTextureLoaderStore(IResourceS
+         /// <param name="mainThread">The main thread.</param>
+         /// <returns>The <see cref="ThreadRunner"/>.</returns>
+         protected virtual ThreadRunner CreateThreadRunner(InputThread mainThread) => new ThreadRunner(mainThread);
++
++        protected virtual DrawThread CreateDrawThread() => new DrawThread(DrawFrame, this);
+     }
+ 
+     /// <summary>
+diff --git a/osu.Framework/Properties/AssemblyInfo.cs b/osu.Framework/Properties/AssemblyInfo.cs
+index fd5c827..0c0810d 100644
+--- a/osu.Framework/Properties/AssemblyInfo.cs
++++ b/osu.Framework/Properties/AssemblyInfo.cs
+@@ -16,4 +16,6 @@
+ [assembly: InternalsVisibleTo("osu.Framework.Tests.Dynamic")]
+ [assembly: InternalsVisibleTo("osu.Framework.Tests.iOS")]
+ [assembly: InternalsVisibleTo("osu.Framework.Tests.Android")]
++[assembly: InternalsVisibleTo("osu.Framework.Godot")]
++[assembly: InternalsVisibleTo("osu.Godot")]
+ [assembly: MetadataUpdateHandler(typeof(HotReloadCallbackReceiver))]
+diff --git a/osu.Framework/RuntimeInfo.cs b/osu.Framework/RuntimeInfo.cs
+index 778a34c..5894718 100644
+--- a/osu.Framework/RuntimeInfo.cs
++++ b/osu.Framework/RuntimeInfo.cs
+@@ -15,7 +15,7 @@ public static class RuntimeInfo
+         /// <summary>
+         /// The absolute path to the startup directory of this game.
+         /// </summary>
+-        public static string StartupDirectory { get; } = AppContext.BaseDirectory;
++        public static string StartupDirectory { get; internal set; } = AppContext.BaseDirectory;
+ 
+         /// <summary>
+         /// Returns the absolute path of osu.Framework.dll.
+@@ -25,7 +25,9 @@ public static string GetFrameworkAssemblyPath()
+             var assembly = Assembly.GetAssembly(typeof(RuntimeInfo));
+             Debug.Assert(assembly != null);
+ 
+-            return assembly.Location;
++            return !string.IsNullOrEmpty(assembly.Location)
++                ? assembly.Location
++                : System.IO.Path.Combine(StartupDirectory, "osu.Framework.dll");
+         }
+ 
+         /// <summary>
+@@ -36,7 +38,7 @@ public static string GetFrameworkAssemblyPath()
+         public static Assembly EntryAssembly { get; internal set; } = DebugUtils.IsNUnitRunning
+             ? DebugUtils.NUnitTestAssembly
+ #pragma warning disable RS0030
+-            : Assembly.GetEntryAssembly().AsNonNull();
++            : (Assembly.GetEntryAssembly() ?? typeof(RuntimeInfo).Assembly).AsNonNull();
+ #pragma warning restore RS0030
+ 
+         public static Platform OS { get; }

@@ -1,0 +1,12 @@
+[submodule "submodules/osu-framework"]
+	path = submodules/osu-framework
+	url = https://github.com/ppy/osu-framework.git
+	ignore = dirty
+[submodule "submodules/osu"]
+	path = submodules/osu
+	url = https://github.com/ppy/osu.git
+	ignore = dirty
+[submodule "submodules/osu-resources"]
+	path = submodules/osu-resources
+	url = https://github.com/ppy/osu-resources.git
+	ignore = dirty
